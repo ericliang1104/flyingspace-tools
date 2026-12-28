@@ -45,7 +45,7 @@ dialog::backdrop{background:#000a}
 .seg{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:8px 0 6px}
 .seg button{padding:6px 2px;font-size:15px}
 .seg button.on{background:var(--cy);border-color:var(--cy);color:#08252a}.seg button.no.on{background:var(--red);border-color:var(--red);color:#2b0807}
-.strip{display:grid;grid-template-columns:repeat(14,1fr);gap:3px 0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.strip{display:grid;grid-template-columns:repeat(12,1fr);gap:3px 0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .strip button{padding:0;min-height:38px;border-radius:4px;font-size:13px;font-weight:600;color:var(--dim)}
 .strip button{border-radius:5px 0 0 5px;border-right-width:0;color:var(--ink)}.strip button.hf{border-radius:0 5px 5px 0;border-right-width:1px;margin-right:3px;font-size:12px!important;font-weight:500;color:var(--dim)}
 .strip button.cut{opacity:.35}.dn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}.dn .w{grid-column:1/-1}.nt{color:#ff9a6e;margin-top:2px}.heat .hs0{margin-left:3px}
@@ -100,8 +100,8 @@ const FIREBASE_CONFIG = {
   appId: "1:202932725899:web:ddc1414e510c17d6d4cc8e",
   measurementId: "G-30B4ND5KNM"
 };
-const H0=3, H1=24, STEP=.5;               // 可填時段：03:00–24:00，半小時一格
-const SEGS=[['清晨',3,10],['上午',10,13],['下午',13,18],['晚上',18,24]];
+const H0=0, H1=24, STEP=.5;               // 可填時段：全天 00:00–24:00，半小時一格
+const SEGS=[['凌晨',0,6],['上午',6,12],['下午',12,18],['晚上',18,24]];
 const FB='https://www.gstatic.com/firebasejs/10.14.1/';
 
 /* ===== 工具 ===== */
@@ -169,7 +169,7 @@ function busy(pid,d,h,exceptId){
   for(const s of LIST){ if(s.id===exceptId||!s.cast.includes(pid))continue;
     if(s.holdStart&&d>=s.holdStart&&d<=s.holdEnd)return{t:'show',s} }
   if(h!=null)for(const s of LIST){ if(s.id===exceptId)continue;
-    for(const r of s.rehearsals)if(r.date===d&&(r.who||s.cast).includes(pid)&&h<endH(r)&&h+STEP>toH(r.start))return{t:'reh',s} }
+    for(const r of s.rehearsals)if((r.who||s.cast).includes(pid)&&(r.date===d&&h<endH(r)&&h+STEP>toH(r.start)||h+24<endH(r)&&r.date===add(d,-1)))return{t:'reh',s} }
   return null;
 }
 let LIST=[],AV={};
@@ -182,6 +182,7 @@ const hasTxt=x=>!!(x&&(x.late||x.early||x.n));
 const ranges=a=>{const o=[];for(const h of a){const l=o.at(-1);l&&l[1]===h?l[1]=h+STEP:o.push([h,h+STEP])}return o.map(x=>hm(x[0])+'–'+hm(x[1])).join('、')};
 // 狀態：ok 可以 / no 不行 / un 未填 / busy 撞別場
 function stat(pid,d,h,ex){
+  if(h>=24)return stat(pid,add(d,1),h-24,ex);
   if(busy(pid,d,h,ex))return'busy';const a=AV[pid]?.[d]?.e;
   return a===undefined?'un':a.includes(h)?'ok':'no';
 }
@@ -242,7 +243,7 @@ function drawDancer(){
   const L=myDays(),mine=LIST.flatMap(s=>s.rehearsals.filter(r=>r.date>=today()&&(r.who||s.cast).includes(me)).map(r=>({...r,s}))).sort((a,b)=>a.date+a.start<b.date+b.start?-1:1),os=openShows(me);
   const dues=os.map(s=>s.due).filter(Boolean).sort();
   app.innerHTML=head(`<button class="txt" data-a="who">不是${esc(nm(me))}？</button>`)+`<div class="mid stack">
-  <div><h1>${esc(nm(me))}，點你有空的時間</h1><p class="dim" style="margin-top:6px">先點清晨、上午、下午、晚上，再用下面的格子微調，一格半小時，可以滑著選。會晚到或早退，就在那天寫清楚。每一天只要填一次，所有場次共用。${dues.length?`<b class="red">請在 ${mdw(dues[0])} 前填完。</b>`:''}</p></div>
+  <div><h1>${esc(nm(me))}，點你有空的時間</h1><p class="dim" style="margin-top:6px">先點凌晨、上午、下午、晚上，再用下面的格子微調，一格半小時，可以滑著選。會晚到或早退，就在那天寫清楚。每一天只要填一次，所有場次共用。${dues.length?`<b class="red">請在 ${mdw(dues[0])} 前填完。</b>`:''}</p></div>
   ${mine.length?`<div class="fixed"><h3>已確定的排練</h3>${mine.map(r=>`<div><b>${mdw(r.date)} ${esc(r.start)}–${esc(r.end)}</b><br>${esc(r.s.title)}${r.place?'｜'+esc(r.place):''}${r.note?'<br>'+esc(r.note):''}</div>`).join('')}</div>`:''}
   ${os.filter(s=>s.info).map(s=>`<div class="box"><h3>${esc(s.title)}</h3><p style="white-space:pre-wrap">${esc(s.info)}</p></div>`).join('')}
   ${L.length?`<details class="box"><summary style="cursor:pointer;font-weight:700">每週固定時間，一次填好</summary><div class="stack" style="margin-top:12px"><div class="wk" id="wk">${[1,2,3,4,5,6,0].map(w=>`<button data-a="wk" data-w="${w}">${WD[w]}</button>`).join('')}</div><div class="seg" style="grid-template-columns:repeat(4,1fr);margin:0" id="sg">${SEGS.map((s,i)=>`<button data-a="sg" data-g="${i}">${s[0]}</button>`).join('')}</div><div class="row"><button class="pri" data-a="fill">這些時間有空</button><button data-a="fillno">這幾天都不行</button></div></div></details>
