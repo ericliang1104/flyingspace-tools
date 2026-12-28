@@ -42,11 +42,13 @@ dialog::backdrop{background:#000a}
 .fixed b{font-size:18px}.fixed>div+div{margin-top:10px;padding-top:10px;border-top:1px solid #08252a44}
 .day{padding:12px 0;border-top:1px solid var(--line)}
 .day .d{font-size:18px;font-weight:800}.day.todo .d::after{content:"未填";font-size:13px;font-weight:700;color:var(--dark);background:var(--or);border-radius:5px;padding:1px 6px;margin-left:8px;vertical-align:2px}
-.seg{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:8px 0 6px}
+.seg{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:8px 0 6px}
 .seg button{padding:6px 2px;font-size:15px}
 .seg button.on{background:var(--cy);border-color:var(--cy);color:#08252a}.seg button.no.on{background:var(--red);border-color:var(--red);color:#2b0807}
-.strip{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.strip{display:grid;grid-template-columns:repeat(14,1fr);gap:3px 0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .strip button{padding:0;min-height:38px;border-radius:4px;font-size:13px;font-weight:600;color:var(--dim)}
+.strip button{border-radius:5px 0 0 5px;border-right-width:0;color:var(--ink)}.strip button.hf{border-radius:0 5px 5px 0;border-right-width:1px;margin-right:3px;font-size:12px!important;font-weight:500;color:var(--dim)}
+.strip button.cut{opacity:.35}.dn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}.dn .w{grid-column:1/-1}.nt{color:#ff9a6e;margin-top:2px}.heat .hs0{margin-left:3px}
 .strip button.on{background:var(--cy);border-color:var(--cy);color:#08252a}
 .strip button.x{background:repeating-linear-gradient(45deg,#3a3643 0 4px,#1E1C23 4px 8px);color:transparent}
 .bar{position:fixed;inset:auto 0 0 0;background:var(--s2);border-top:1px solid var(--line);padding:10px max(16px,calc(50vw - 304px)) calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:5}
@@ -66,9 +68,9 @@ dialog::backdrop{background:#000a}
 .ppl .off{opacity:.5;text-decoration:line-through}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.ctl label{flex:0 1 150px}
 .work{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:26px;align-items:start}
-.heat{display:grid;grid-template-columns:78px repeat(var(--n),minmax(0,1fr));gap:2px;font-size:13px}
+.hs{overflow-x:auto;padding:3px}.heat{min-width:1060px;display:grid;grid-template-columns:78px repeat(var(--n),minmax(0,1fr));gap:2px;font-size:13px}
 .heat span{align-self:center;color:var(--dim);text-align:left;white-space:nowrap}.heat .we{color:var(--ink);font-weight:700}
-.heat .hh{text-align:left;font-size:13px}
+.heat>span:not(.hh){position:sticky;left:-3px;z-index:2;background:var(--bg);align-self:stretch;display:flex;align-items:center}.heat .hh{grid-column:span 2;text-align:left;font-size:13px}
 .heat button{min-height:32px;padding:0;border:0;border-radius:3px;font-size:14px}
 .heat button.sel{outline:3px solid var(--ink);outline-offset:-1px;z-index:1}
 .heat button.fix{box-shadow:inset 0 -4px 0 var(--or)}
@@ -78,8 +80,9 @@ dialog::backdrop{background:#000a}
 .list>div{border-top:1px solid var(--line);padding:12px 0}
 pre{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:12px;font-size:13px;max-height:280px;overflow:auto;margin:0}
 .pick{display:flex;flex-wrap:wrap;gap:6px}.pick button{min-height:38px;padding:4px 11px}
+@media(max-width:1600px){.work{grid-template-columns:minmax(0,1fr)!important}}
 @media(max-width:980px){.adm{grid-template-columns:1fr}.side{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 16px}.side button{flex:none;width:auto;max-width:210px}.work{grid-template-columns:1fr}}
-@media(max-width:520px){.heat{grid-template-columns:58px repeat(var(--n),minmax(0,1fr));gap:1px}.heat,.heat .hh{font-size:12px}.heat button{font-size:12px}.strip button{font-size:12px}.ppl{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.heat{grid-template-columns:70px repeat(var(--n),minmax(0,1fr));gap:1px}.heat,.heat .hh{font-size:12px}.heat button{font-size:12px}.strip button{font-size:15px}.ppl{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -97,14 +100,14 @@ const FIREBASE_CONFIG = {
   appId: "1:202932725899:web:ddc1414e510c17d6d4cc8e",
   measurementId: "G-30B4ND5KNM"
 };
-const H0=10, H1=24;                       // 可填時段：10:00–24:00
-const SEGS=[['上午',10,13],['下午',13,18],['晚上',18,24]];
+const H0=3, H1=24, STEP=.5;               // 可填時段：03:00–24:00，半小時一格
+const SEGS=[['清晨',3,10],['上午',10,13],['下午',13,18],['晚上',18,24]];
 const FB='https://www.gstatic.com/firebasejs/10.14.1/';
 
 /* ===== 工具 ===== */
 const $=s=>document.querySelector(s), app=$('#app'), dlg=$('#dlg'), Q=new URLSearchParams(location.search);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const HOURS=Array.from({length:H1-H0},(_,i)=>H0+i), WD='日一二三四五六';
+const HOURS=Array.from({length:(H1-H0)/STEP},(_,i)=>H0+i*STEP), WD='日一二三四五六';
 const p2=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 const D=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
@@ -112,7 +115,7 @@ const add=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)};
 const today=()=>iso(new Date());
 const md=s=>s?D(s).getMonth()+1+'/'+D(s).getDate():'';
 const mdw=s=>md(s)+'（'+WD[D(s).getDay()]+'）';
-const hm=h=>p2(h)+':00';
+const hm=h=>p2(Math.floor(h))+(h%1?':30':':00');
 const toH=t=>{const[a,b]=t.split(':').map(Number);return a+b/60};
 const endH=r=>{const e=toH(r.end);return e<=toH(r.start)?e+24:e};
 const range=(a,b)=>{const o=[];if(a&&b)for(let d=a;d<=b&&o.length<200;d=add(d,1))o.push(d);return o};
@@ -134,13 +137,13 @@ function demoStore(){
   const K='fs-reh-demo';let m=null;try{m=JSON.parse(local.get(K))}catch{}
   if(!m)m=demoData();const subs=[];
   const save=()=>{local.set(K,JSON.stringify(m));subs.forEach(([c,f])=>f({...m[c]}))};
-  const merge=(a,b)=>{const o={...a};for(const k in b){if(b[k]===DEL)delete o[k];else if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k]))o[k]=merge(o[k]||{},b[k]);else o[k]=b[k]}return o};
+  const merge=(a,b)=>{const o={...a};for(const k in b){if(b[k]===DEL)delete o[k];else if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k]))o[k]=merge(Array.isArray(o[k])?{}:o[k]||{},b[k]);else o[k]=b[k]}return o};
   return{watch(c,f){subs.push([c,f]);f({...m[c]})},async get(c,i){return m[c][i]||null},async all(c){return{...m[c]}},
     async patch(c,i,o){m[c][i]=merge(m[c][i]||{},o);save()},async del(c,i){delete m[c][i];save()}};
 }
 function demoData(){
   const t=today(),names=['小安','阿凱','Mina','小葵','Joey','阿哲'],people={},avail={};
-  names.forEach((n,i)=>{people['d'+i]={name:n};if(i<5){const days={};for(let j=1;j<=14;j++){const r=(i*7+j*5)%9;days[add(t,j)]=r<2?[]:HOURS.filter(h=>r<5?h>=18:r<7?h>=13:h>=19&&h<23)}avail['d'+i]={days,note:i===2?'週三要教課到 21:00':'',updated:Date.now()}}});
+  names.forEach((n,i)=>{people['d'+i]={name:n};if(i<5){const days={};for(let j=1;j<=14;j++){const r=(i*7+j*5)%9;days[add(t,j)]={s:r<2?[]:HOURS.filter(h=>r<5?h>=18:r<7?h>=13:h>=19.5&&h<23),late:'',early:'',n:i===1&&j===3?'可能會塞車':''}}avail['d'+i]={days,note:i===2?'週三要教課到 21:00':'',updated:Date.now()}}});
   const s=(title,a,cast)=>({title,dates:md(add(t,a)),holdStart:add(t,a-1),holdEnd:add(t,a+1),from:add(t,1),to:add(t,a-2),cast,open:true,due:'',info:'',rehearsals:[]});
   return{people,avail,shows:{a:s('台中商演（示範）',12,['d0','d1','d2','d3','d5']),b:s('高雄商演（示範）',17,['d0','d2','d4','d5'])},private:{}};
 }
@@ -166,21 +169,35 @@ function busy(pid,d,h,exceptId){
   for(const s of LIST){ if(s.id===exceptId||!s.cast.includes(pid))continue;
     if(s.holdStart&&d>=s.holdStart&&d<=s.holdEnd)return{t:'show',s} }
   if(h!=null)for(const s of LIST){ if(s.id===exceptId)continue;
-    for(const r of s.rehearsals)if(r.date===d&&(r.who||s.cast).includes(pid)&&h<endH(r)&&h+1>toH(r.start))return{t:'reh',s} }
+    for(const r of s.rehearsals)if(r.date===d&&(r.who||s.cast).includes(pid)&&h<endH(r)&&h+STEP>toH(r.start))return{t:'reh',s} }
   return null;
 }
-let LIST=[];const refresh=()=>LIST=showList();
+let LIST=[],AV={};
+// 舊資料（整點陣列）自動展開成前後兩個半小時
+const norm=x=>x===undefined?undefined:Array.isArray(x)?{s:x.flatMap(h=>[h,h+STEP]),late:'',early:'',n:''}:{s:x.s??undefined,late:x.late||'',early:x.early||'',n:x.n||''};
+const eff=x=>x.s?.filter(h=>(!x.late||h>=toH(x.late))&&(!x.early||h<toH(x.early)));
+const refresh=()=>{LIST=showList();AV={};for(const p in S.avail){AV[p]={};for(const d in S.avail[p].days||{}){const x=norm(S.avail[p].days[d]);AV[p][d]={...x,e:eff(x)}}}};
+const dayTxt=x=>[x.late&&x.late+' 才到',x.early&&x.early+' 要走',x.n].filter(Boolean).join('，');
+const hasTxt=x=>!!(x&&(x.late||x.early||x.n));
+const ranges=a=>{const o=[];for(const h of a){const l=o.at(-1);l&&l[1]===h?l[1]=h+STEP:o.push([h,h+STEP])}return o.map(x=>hm(x[0])+'–'+hm(x[1])).join('、')};
 // 狀態：ok 可以 / no 不行 / un 未填 / busy 撞別場
 function stat(pid,d,h,ex){
-  if(busy(pid,d,h,ex))return'busy';const a=S.avail[pid]?.days?.[d];
+  if(busy(pid,d,h,ex))return'busy';const a=AV[pid]?.[d]?.e;
   return a===undefined?'un':a.includes(h)?'ok':'no';
 }
-function spanStat(pid,d,h,len,ex){let r='ok';for(let i=0;i<len;i++){const s=stat(pid,d,h+i,ex);if(s!=='ok'){r=s;if(s==='busy')break}}return r}
+// 整段：ok 全程 / part 至少一半時間在（晚到或早退）/ 其他原因
+function spanStat(pid,d,h,len,ex){
+  const st=[];for(let x=h;x<h+len;x+=STEP)st.push(stat(pid,d,x,ex));
+  const a=st.indexOf('ok'),z=st.lastIndexOf('ok'),bad=st.includes('busy')?'busy':st.includes('un')?'un':'no';
+  if(a<0)return[bad];if(a===0&&z===st.length-1&&st.every(x=>x==='ok'))return['ok'];
+  if(st.slice(a,z+1).every(x=>x==='ok')&&(z-a+1)*2>=st.length)return['part',[a&&hm(h+a*STEP)+' 到',z<st.length-1&&hm(h+(z+1)*STEP)+' 走'].filter(Boolean).join('、')];
+  return[bad];
+}
 
 /* =====================================================================
    舞者填寫頁
    ===================================================================== */
-let me=null,days={},dirty={},note='',noteDirty=false,saveT,saving=false,wkSel=new Set(),segSel=new Set();
+let me=null,dn={},openN=new Set(),days={},dirty={},note='',noteDirty=false,saveT,saving=false,wkSel=new Set(),segSel=new Set();
 const only=Q.get('s');
 const head=r=>`<header class="top row sp"><span class="logo">FLYING<i>SPACE</i></span>${r||''}</header>`;
 async function dancerBoot(){
@@ -199,7 +216,7 @@ function drawNames(){
 }
 async function pickMe(id){
   app.innerHTML=head()+'<div class="mid dim">載入中…</div>';
-  try{const a=await store.get('avail',id);days={...(a?.days||{})};note=a?.note||''}catch(e){return fail('讀不到你之前填的時間，請重新整理。',e)}
+  try{const a=await store.get('avail',id);days={};dn={};openN.clear();for(const d in a?.days||{}){const x=norm(a.days[d]);if(x.s)days[d]=x.s;if(hasTxt(x))dn[d]={late:x.late,early:x.early,n:x.n}}note=a?.note||''}catch(e){return fail('讀不到你之前填的時間，請重新整理。',e)}
   me=id;if(!Q.get('p'))local.set('fs-reh-me',id);dirty={};noteDirty=false;drawDancer();
 }
 // 需要填的日期（排除已被別場商演佔住的日子）
@@ -209,21 +226,26 @@ function myDays(){
 }
 const todo=()=>myDays().filter(x=>!x.hold&&days[x.d]===undefined);
 function segState(a){return a===undefined?[]:SEGS.map(s=>HOURS.filter(h=>h>=s[1]&&h<s[2]).every(h=>a.includes(h)))}
+const noteOpen=d=>openN.has(d)||hasTxt(dn[d]);
+const tSel=(k,d,t)=>`<select data-n="${k}" id="${k}-${d}"><option value="">${t}</option>${HOURS.slice(1).map(h=>`<option ${dn[d]?.[k]===hm(h)?'selected':''}>${hm(h)}</option>`).join('')}</select>`;
+const redraw=d=>{const x=myDays().find(x=>x.d===d),el=app.querySelector(`.day[data-d="${d}"]`);if(x&&el)el.outerHTML=dayHtml(x)};
 function dayHtml({d,ss,hold}){
   if(hold)return`<div class="day" data-d="${d}"><div class="row sp"><span class="d dim">${mdw(d)}</span><span class="dim sm">${esc(hold.title)}，不用填</span></div></div>`;
   const a=days[d],g=segState(a),all=g.length&&g.every(Boolean);
   return`<div class="day ${a===undefined?'todo':''}" data-d="${d}"><div class="row sp"><span class="d">${mdw(d)}</span><span class="dim sm">${ss.map(s=>esc(s.title)).join('、')}</span></div>
   <div class="seg"><button data-a="seg" data-g="all" class="${all?'on':''}" aria-pressed="${!!all}">整天</button>${SEGS.map((s,i)=>`<button data-a="seg" data-g="${i}" class="${g[i]&&!all?'on':''}" aria-pressed="${!!g[i]}">${s[0]}</button>`).join('')}<button data-a="seg" data-g="no" class="no ${a&&!a.length?'on':''}" aria-pressed="${!!(a&&!a.length)}">不行</button></div>
-  <div class="strip" style="--n:${HOURS.length}">${HOURS.map(h=>{const b=busy(me,d,h,null);return`<button data-h="${h}" class="${b?'x':a?.includes(h)?'on':''}" ${b?'disabled':''} aria-label="${mdw(d)} ${hm(h)}">${h}</button>`}).join('')}</div></div>`;
+  <div class="strip">${HOURS.map(h=>{const b=busy(me,d,h,null),x=dn[d],cut=x&&(x.late&&h<toH(x.late)||x.early&&h>=toH(x.early));return`<button data-h="${h}" class="${h%1?'hf':''} ${b?'x':a?.includes(h)?'on':''} ${cut?'cut':''}" ${b?'disabled':''} aria-label="${mdw(d)} ${hm(h)}">${h%1?'30':h}</button>`}).join('')}</div>
+  <div class="row sp" style="margin-top:4px"><span class="sm cy rg">${a?.length?ranges(eff({...dn[d],s:a})):''}</span>${noteOpen(d)?'':'<button class="txt sm" data-a="dn">晚到、早退或留言</button>'}</div>
+  ${noteOpen(d)?`<div class="dn"><label>幾點才到${tSel('late',d,'不會晚到')}</label><label>幾點要走${tSel('early',d,'不會早退')}</label><label class="w">留言<input data-n="n" id="n-${d}" maxlength="80" value="${esc(dn[d]?.n)}" placeholder="例如：下課趕過去，可能晚 10 分鐘"></label></div>`:''}</div>`;
 }
 function drawDancer(){
   const L=myDays(),mine=LIST.flatMap(s=>s.rehearsals.filter(r=>r.date>=today()&&(r.who||s.cast).includes(me)).map(r=>({...r,s}))).sort((a,b)=>a.date+a.start<b.date+b.start?-1:1),os=openShows(me);
   const dues=os.map(s=>s.due).filter(Boolean).sort();
   app.innerHTML=head(`<button class="txt" data-a="who">不是${esc(nm(me))}？</button>`)+`<div class="mid stack">
-  <div><h1>${esc(nm(me))}，點你有空的時間</h1><p class="dim" style="margin-top:6px">先點上午、下午、晚上，再用下面的小時格微調，可以左右滑著選。每一天只要填一次，所有場次共用。${dues.length?`<b class="red">請在 ${mdw(dues[0])} 前填完。</b>`:''}</p></div>
+  <div><h1>${esc(nm(me))}，點你有空的時間</h1><p class="dim" style="margin-top:6px">先點清晨、上午、下午、晚上，再用下面的格子微調，一格半小時，可以滑著選。會晚到或早退，就在那天寫清楚。每一天只要填一次，所有場次共用。${dues.length?`<b class="red">請在 ${mdw(dues[0])} 前填完。</b>`:''}</p></div>
   ${mine.length?`<div class="fixed"><h3>已確定的排練</h3>${mine.map(r=>`<div><b>${mdw(r.date)} ${esc(r.start)}–${esc(r.end)}</b><br>${esc(r.s.title)}${r.place?'｜'+esc(r.place):''}${r.note?'<br>'+esc(r.note):''}</div>`).join('')}</div>`:''}
   ${os.filter(s=>s.info).map(s=>`<div class="box"><h3>${esc(s.title)}</h3><p style="white-space:pre-wrap">${esc(s.info)}</p></div>`).join('')}
-  ${L.length?`<details class="box"><summary style="cursor:pointer;font-weight:700">每週固定時間，一次填好</summary><div class="stack" style="margin-top:12px"><div class="wk" id="wk">${[1,2,3,4,5,6,0].map(w=>`<button data-a="wk" data-w="${w}">${WD[w]}</button>`).join('')}</div><div class="seg" style="grid-template-columns:repeat(3,1fr);margin:0" id="sg">${SEGS.map((s,i)=>`<button data-a="sg" data-g="${i}">${s[0]}</button>`).join('')}</div><div class="row"><button class="pri" data-a="fill">這些時間有空</button><button data-a="fillno">這幾天都不行</button></div></div></details>
+  ${L.length?`<details class="box"><summary style="cursor:pointer;font-weight:700">每週固定時間，一次填好</summary><div class="stack" style="margin-top:12px"><div class="wk" id="wk">${[1,2,3,4,5,6,0].map(w=>`<button data-a="wk" data-w="${w}">${WD[w]}</button>`).join('')}</div><div class="seg" style="grid-template-columns:repeat(4,1fr);margin:0" id="sg">${SEGS.map((s,i)=>`<button data-a="sg" data-g="${i}">${s[0]}</button>`).join('')}</div><div class="row"><button class="pri" data-a="fill">這些時間有空</button><button data-a="fillno">這幾天都不行</button></div></div></details>
   <div id="days">${L.map(dayHtml).join('')}</div>
   <label>有什麼要讓我們知道的？<textarea id="note" maxlength="280" placeholder="例如：週三教課到 21:00，之後可以">${esc(note)}</textarea></label>
   <div><button data-a="restno">還沒填的日子都設成不行</button></div>`:'<p>目前沒有需要你填的日期。</p>'}
@@ -236,13 +258,13 @@ function bar(m,retry){
 }
 function setDay(d,v){
   days[d]=v&&[...new Set(v)].filter(h=>!busy(me,d,h,null)).sort((a,b)=>a-b);dirty[d]=1;
-  const x=myDays().find(x=>x.d===d),el=app.querySelector(`.day[data-d="${d}"]`);if(x&&el)el.outerHTML=dayHtml(x);queue();
+  redraw(d);queue();
 }
 function queue(){bar('儲存中…');clearTimeout(saveT);saveT=setTimeout(save,700)}
 async function save(){
   if(saving||!me)return;const ds=Object.keys(dirty);if(!ds.length&&!noteDirty)return bar('已儲存');
   saving=true;dirty={};const nd=noteDirty;noteDirty=false;
-  const o={days:Object.fromEntries(ds.map(d=>[d,days[d]===undefined?DEL:days[d]])),note,updated:Date.now()};
+  const o={days:Object.fromEntries(ds.map(d=>[d,days[d]===undefined&&!hasTxt(dn[d])?DEL:{s:days[d]??null,late:'',early:'',n:'',...dn[d]}])),note,updated:Date.now()};
   let ok=true;try{await Promise.race([store.patch('avail',me,o),new Promise((_,r)=>setTimeout(()=>r(Error('timeout')),12000))])}catch(e){ok=false;ds.forEach(d=>dirty[d]=1);noteDirty=nd||noteDirty}
   saving=false;if(!ok)return bar('沒存到，點這裡重試',true);
   Object.keys(dirty).length||noteDirty?queue():bar('已儲存');
@@ -253,13 +275,17 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&me)save()}
 let pt=null;
 app.addEventListener('pointerdown',e=>{const b=e.target.closest('.strip button');if(!b||b.disabled)return;
   const d=b.closest('.day').dataset.d,h=+b.dataset.h;b.releasePointerCapture?.(e.pointerId);pt={d,h,on:!(days[d]||[]).includes(h),last:h,base:[...(days[d]||[])],moved:false,y:e.clientY}});
-app.addEventListener('pointermove',e=>{if(!pt)return;const st=app.querySelector(`.day[data-d="${pt.d}"] .strip`),r=st.getBoundingClientRect();
-  const h=H0+Math.max(0,Math.min(HOURS.length-1,Math.floor((e.clientX-r.left)/r.width*HOURS.length)));if(h===pt.last)return;pt.last=h;pt.moved=true;
+app.addEventListener('pointermove',e=>{if(!pt)return;const st=app.querySelector(`.day[data-d="${pt.d}"] .strip`),o=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('.strip button');
+  if(!o||!st.contains(o))return;const h=+o.dataset.h;if(h===pt.last)return;pt.last=h;pt.moved=true;
   const a=Math.min(pt.h,h),z=Math.max(pt.h,h);pt.val=HOURS.filter(x=>x>=a&&x<=z?pt.on:pt.base.includes(x));
   st.querySelectorAll('button').forEach(b=>{if(!b.disabled)b.classList.toggle('on',pt.val.includes(+b.dataset.h))})});
 addEventListener('pointerup',()=>{if(!pt)return;const p=pt;pt=null;setDay(p.d,p.moved?p.val:p.on?[...p.base,p.h]:p.base.filter(x=>x!==p.h))});
 addEventListener('pointercancel',()=>{if(!pt)return;const p=pt;pt=null;const x=myDays().find(x=>x.d===p.d);app.querySelector(`.day[data-d="${p.d}"]`).outerHTML=dayHtml(x)});
-app.addEventListener('input',e=>{if(e.target.id==='note'){note=e.target.value;noteDirty=true;queue()}});
+const setN=(t,d)=>{(dn[d]??={late:'',early:'',n:''})[t.dataset.n]=t.value;openN.add(d);dirty[d]=1;queue()};
+app.addEventListener('change',e=>{const t=e.target,d=t.closest('.day')?.dataset.d;if(!d||t.tagName!=='SELECT')return;
+  const o={...dn[d],[t.dataset.n]:t.value};if(o.late&&o.early&&toH(o.late)>=toH(o.early)){t.value=dn[d]?.[t.dataset.n]||'';return toast('早退時間要比晚到時間晚')}
+  setN(t,d);redraw(d);$('#'+t.id)?.focus()});
+app.addEventListener('input',e=>{const dd=e.target.closest('.day')?.dataset.d;if(dd&&e.target.dataset.n==='n')return setN(e.target,dd);if(e.target.id==='note'){note=e.target.value;noteDirty=true;queue()}});
 
 /* =====================================================================
    後台
@@ -312,16 +338,16 @@ const S_=()=>LIST.find(s=>s.id===cur);
 const past=s=>s.holdEnd&&s.holdEnd<today();
 const wins=s=>range(s.from,s.to).filter(d=>d>=today());
 // 某人在這場的填寫進度
-function prog(pid,s){const L=wins(s).filter(d=>!busy(pid,d,null,s.id));return{n:L.filter(d=>S.avail[pid]?.days?.[d]!==undefined).length,all:L.length}}
+function prog(pid,s){const L=wins(s).filter(d=>!busy(pid,d,null,s.id));return{n:L.filter(d=>AV[pid]?.[d]?.s!==undefined).length,all:L.length}}
 const missing=s=>s.cast.filter(p=>{const x=prog(p,s);return x.n<x.all});
 function drawAdmin(){
   if(cur!=='all'&&cur!=='mix'&&!S_())cur='all';
-  const y=scrollY,sx=$('.side')?.scrollLeft||0;
+  const y=scrollY,sx=$('.side')?.scrollLeft||0,hx=$('.hs')?.scrollLeft??9999;
   const it=(id,t,sub)=>`<button data-a="go" data-i="${esc(id)}" class="${cur===id?'cur':''}">${esc(t)}<small class="dim">${sub}</small></button>`;
   const act=LIST.filter(s=>!past(s)),old=LIST.filter(past);
   app.innerHTML=head(`<div class="row"><button data-a="edit" data-i="">新增場次</button><button class="txt" data-a="import">匯入</button>${Q.has('demo')?'<span class="dim sm">示範模式</span>':'<button class="txt" data-a="logout">登出</button>'}</div>`)
   +`<div class="adm"><nav class="side">${it('all','總覽','所有場次與已定排練')}${it('mix','自由組合','跨場次挑人比時間')}${[...act,...old].map(s=>it(s.id,s.title,past(s)?'已結束':`${md(s.holdStart)}–${md(s.holdEnd)}　`+(s.rehearsals.length?`已定 ${s.rehearsals.length} 次`:s.open?'收集中':'未開放'))).join('')}</nav><main class="main">${cur==='all'?vAll(act):vShow()}</main></div>`;
-  if($('.side'))$('.side').scrollLeft=sx;scrollTo(0,y);
+  if($('.side'))$('.side').scrollLeft=sx;if($('.hs'))$('.hs').scrollLeft=hx;scrollTo(0,y);
 }
 const allReh=()=>LIST.flatMap(s=>s.rehearsals.map(r=>({...r,s}))).filter(r=>r.date>=today()).sort((a,b)=>a.date+a.start<b.date+b.start?-1:1);
 function vAll(act){
@@ -333,21 +359,22 @@ function vAll(act){
   <section><h2 style="margin-bottom:10px">舞者（${Object.keys(S.people).length}）</h2><p class="dim sm" style="margin-bottom:10px">點名字可以改名、代填或拿個人連結。</p><div class="pick">${Object.keys(S.people).map(p=>`<button data-a="person" data-i="${esc(p)}">${esc(nm(p))}</button>`).join('')}</div></section>`;
 }
 function rehRow(r,t){const w=r.who||r.s.cast,bad=w.filter(p=>busyExceptReh(p,r));return`<div class="row sp"><div style="flex:1 1 240px"><b>${mdw(r.date)} ${esc(r.start)}–${esc(r.end)}</b>${t?'　'+esc(r.s.title):''}<div class="dim sm">${r.place?esc(r.place)+'｜':''}${w.map(p=>esc(nm(p))).join('、')}${r.note?'｜'+esc(r.note):''}</div>${bad.length?`<div class="red sm">撞期：${bad.map(p=>esc(nm(p))).join('、')}</div>`:''}</div><div class="row"><button data-a="cpreh" data-s="${esc(r.s.id)}" data-r="${esc(r.id)}">複製通知</button><button class="txt bad" data-a="delreh" data-s="${esc(r.s.id)}" data-r="${esc(r.id)}">取消</button></div></div>`}
-function busyExceptReh(p,r){for(let h=Math.floor(toH(r.start));h<endH(r);h++)if(busy(p,r.date,h,r.s.id))return true;return false}
+function busyExceptReh(p,r){for(let h=Math.floor(toH(r.start)*2)/2;h<endH(r);h+=STEP)if(busy(p,r.date,h,r.s.id))return true;return false}
 const ROLE={need:'參加',must:'一定要到',off:'不列入'};
 function crew(){const s=S_();return(s?s.cast:Object.keys(S.people)).filter(p=>S.people[p]).map(p=>({p,r:role[p]||(s?'need':'off')}))}
 function best(C,W,ex){
   const P=C.filter(c=>c.r!=='off'),out=[];if(!P.length)return out;
   for(const d of W){ if(wdF==='we'&&![0,6].includes(D(d).getDay())||wdF==='wd'&&[0,6].includes(D(d).getDay()))continue;
-    let runs=[];for(let h=H0;h+len<=H1;h++){ if(segF!==''){const g=SEGS[segF];if(h<g[1]||h>=g[2])continue}
-      const st=P.map(c=>spanStat(c.p,d,h,len,ex));if(P.some((c,i)=>c.r==='must'&&st[i]!=='ok'))continue;
-      const n=st.filter(x=>x==='ok').length;if(!n)continue;const k=st.map(x=>x==='ok'?1:0).join(''),l=runs.at(-1);
-      if(l&&l.k===k&&l.z===h-1)l.z=h;else runs.push({d,a:h,z:h,n,k,miss:P.map((c,i)=>[c.p,st[i]]).filter(x=>x[1]!=='ok')}) }
-    const m=Math.max(0,...runs.map(r=>r.n));out.push(...runs.filter(r=>r.n===m)) }
-  return out.sort((a,b)=>b.n-a.n||a.miss.filter(x=>x[1]!=='un').length-b.miss.filter(x=>x[1]!=='un').length||(a.d<b.d?-1:a.d>b.d?1:a.a-b.a));
+    let runs=[];for(let h=H0;h+len<=H1;h+=STEP){ if(segF!==''){const g=SEGS[segF];if(h<g[1]||h>=g[2])continue}
+      const st=P.map(c=>spanStat(c.p,d,h,len,ex));if(P.some((c,i)=>c.r==='must'&&st[i][0]!=='ok'))continue;
+      const n=st.filter(x=>x[0]==='ok').length,pt=st.filter(x=>x[0]==='part').length;if(!n&&!pt)continue;const k=st.map(x=>x[0]==='ok'?1:x[0]==='part'?x[1]:0).join('|'),l=runs.at(-1);
+      if(l&&l.k===k&&l.z===h-STEP)l.z=h;else runs.push({d,a:h,z:h,n,pt,sc:n+pt/100,k,miss:P.map((c,i)=>[c.p,...st[i]]).filter(x=>x[1]!=='ok')}) }
+    const m=Math.max(0,...runs.map(r=>r.sc));out.push(...runs.filter(r=>r.sc===m)) }
+  return out.sort((a,b)=>b.sc-a.sc||a.miss.filter(x=>x[1]!=='un').length-b.miss.filter(x=>x[1]!=='un').length||(a.d<b.d?-1:a.d>b.d?1:a.a-b.a));
 }
 const WHY={no:'不行',un:'還沒填',busy:'撞別場'};
-const missTxt=m=>['no','busy','un'].map(k=>{const L=m.filter(x=>x[1]===k);return L.length?`${WHY[k]}：${L.map(x=>esc(nm(x[0]))).join('、')}`:''}).filter(Boolean).join('　');
+const missTxt=m=>[m.filter(x=>x[1]==='part').map(x=>`${esc(nm(x[0]))} ${x[2]}`).join('、'),...['no','busy','un'].map(k=>{const L=m.filter(x=>x[1]===k);return L.length?`${WHY[k]}：${L.map(x=>esc(nm(x[0]))).join('、')}`:''})].filter(Boolean).join('　');
+const noteLine=(P,d)=>{const L=P.filter(p=>hasTxt(AV[p]?.[d]));return L.length?`<div class="sm nt">${L.map(p=>`${esc(nm(p))}：${esc(dayTxt(AV[p][d]))}`).join('<br>')}</div>`:''};
 function vShow(){
   const s=S_(),ex=s?.id||null,W=s?wins(s):range(mixFrom,mixTo).filter(d=>d>=today()),C=crew(),P=C.filter(c=>c.r!=='off'),B=best(C,W,ex),pv=s&&S.private[s.id];
   const topn=B.slice(0,8),N=P.length;
@@ -358,23 +385,23 @@ function vShow(){
   <section><div class="row sp" style="margin-bottom:10px"><div><h2>人員</h2><p class="dim sm">${s?'點一下切換：參加 → 一定要到 → 不列入':'點一下切換：不列入 → 參加 → 一定要到'}</p></div>${s&&s.open&&missing(s).length?'<button data-a="nag">複製催填訊息</button>':''}${!s?'<button data-a="mixclear">全部清除</button>':''}</div>
   ${C.length?`<div class="ppl">${C.map(({p,r})=>{const g=s?prog(p,s):null,nt=S.avail[p]?.note;return`<button data-a="role" data-i="${esc(p)}" class="${r}" ${nt?`title="${esc(nt)}"`:''}>${esc(nm(p))}<small class="${g&&g.n<g.all?'red':''}">${g?(g.all?`填了 ${g.n}/${g.all} 天`:'這段期間都有商演'):S.avail[p]?'有填過':'沒填過'}</small><small>${ROLE[r]}</small></button>`}).join('')}</div>`:'<p>還沒有舞者。<button class="txt" data-a="edit" data-i="'+esc(s?.id)+'">編輯場次加人</button></p>'}
   ${P.some(c=>S.avail[c.p]?.note)?`<div class="sm" style="margin-top:12px">${P.filter(c=>S.avail[c.p]?.note).map(c=>`<div><b>${esc(nm(c.p))}</b>：${esc(S.avail[c.p].note)}</div>`).join('')}</div>`:''}</section>
-  <div class="ctl"><label>排練長度<select id="len">${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${n===len?'selected':''}>${n} 小時</option>`).join('')}</select></label><label>星期<select id="wdF">${[['','不限'],['wd','平日'],['we','週末']].map(o=>`<option value="${o[0]}" ${o[0]===wdF?'selected':''}>${o[1]}</option>`).join('')}</select></label><label>開始時段<select id="segF"><option value="">不限</option>${SEGS.map((g,i)=>`<option value="${i}" ${String(i)===segF?'selected':''}>${g[0]}</option>`).join('')}</select></label>${s?'':`<label>從<input type="date" id="mixFrom" value="${mixFrom}"></label><label>到<input type="date" id="mixTo" value="${mixTo}"></label>`}</div>
-  <div class="work"><section><h2>最多人可以的時間</h2><p class="dim sm" style="margin-bottom:10px">人數多的排前面，每天只列最好的時段。</p><div class="best">${topn.length?topn.map((b,i)=>`<div class="${b.n===N?'all':''}"><span class="num">${b.n}<small>/${N}</small></span><div><b>${mdw(b.d)} ${hm(b.a)}–${hm(b.z+len)}</b>${b.z>b.a?`<span class="dim sm">　其中任選 ${len} 小時</span>`:''}<div class="sm dim">${b.miss.length?missTxt(b.miss):'全員可以'}</div></div><button data-a="fix" data-d="${b.d}" data-h="${b.a}">定下來</button></div>`).join(''):`<p class="dim">${!N?'先在上面選人。':P.some(c=>c.r==='must')?'沒有「一定要到」的人都能到的時間，試著縮短長度或放寬條件。':'還沒有人填，或條件太嚴。'}</p>`}</div></section>
-  <section><h2>每小時人數</h2><p class="dim sm" style="margin-bottom:10px">亮藍色是全員可以，橘色底線是已定排練。點格子看是誰。</p>${W.length?`<div class="heat" style="--n:${HOURS.length}"><span></span>${HOURS.map(h=>`<span class="hh">${h}</span>`).join('')}${W.map(d=>`<span class="${[0,6].includes(D(d).getDay())?'we':''}">${mdw(d)}</span>`+HOURS.map(h=>{const n=P.filter(c=>stat(c.p,d,h,ex)==='ok').length,f=s?.rehearsals.some(r=>r.date===d&&h<endH(r)&&h+1>toH(r.start));return`<button data-a="cell" data-d="${d}" data-h="${h}" style="background:${bg(n)};color:${n===N&&N?'#08252a':n?'#F4F0E8':'#8a8494'}" class="${sel===d+h?'sel':''} ${f?'fix':''}" aria-label="${mdw(d)} ${hm(h)} ${n} 人可以">${n||''}</button>`}).join('')).join('')}</div>`:'<p class="dim">排練期間已過，請編輯場次調整日期。</p>'}</section></div>
+  <div class="ctl"><label>排練長度<select id="len">${[1,1.5,2,2.5,3,3.5,4,5,6].map(n=>`<option value="${n}" ${n===len?'selected':''}>${n} 小時</option>`).join('')}</select></label><label>星期<select id="wdF">${[['','不限'],['wd','平日'],['we','週末']].map(o=>`<option value="${o[0]}" ${o[0]===wdF?'selected':''}>${o[1]}</option>`).join('')}</select></label><label>開始時段<select id="segF"><option value="">不限</option>${SEGS.map((g,i)=>`<option value="${i}" ${String(i)===segF?'selected':''}>${g[0]}</option>`).join('')}</select></label>${s?'':`<label>從<input type="date" id="mixFrom" value="${mixFrom}"></label><label>到<input type="date" id="mixTo" value="${mixTo}"></label>`}</div>
+  <div class="work"><section><h2>最多人可以的時間</h2><p class="dim sm" style="margin-bottom:10px">人數多的排前面，每天只列最好的時段。</p><div class="best">${topn.length?topn.map((b,i)=>`<div class="${b.n===N?'all':''}"><span class="num">${b.n}<small>/${N}</small></span><div><b>${mdw(b.d)} ${hm(b.a)}–${hm(b.z+len)}</b>${b.z>b.a?`<span class="dim sm">　其中任選 ${len} 小時</span>`:''}<div class="sm dim">${b.miss.length?missTxt(b.miss):'全員可以'}</div>${noteLine(P.map(c=>c.p),b.d)}</div><button data-a="fix" data-d="${b.d}" data-h="${Math.min(b.z,Math.max(b.a,10))}">定下來</button></div>`).join(''):`<p class="dim">${!N?'先在上面選人。':P.some(c=>c.r==='must')?'沒有「一定要到」的人都能到的時間，試著縮短長度或放寬條件。':'還沒有人填，或條件太嚴。'}</p>`}</div></section>
+  <section><h2>每半小時人數</h2><p class="dim sm" style="margin-bottom:10px">亮藍色是全員可以，橘色底線是已定排練。點格子看是誰。</p>${W.length?`<div class="hs"><div class="heat" style="--n:${HOURS.length}"><span></span>${HOURS.filter(h=>h%1===0).map(h=>`<span class="hh">${h}</span>`).join('')}${W.map(d=>`<span class="${[0,6].includes(D(d).getDay())?'we':''}">${mdw(d)}</span>`+HOURS.map(h=>{const n=P.filter(c=>stat(c.p,d,h,ex)==='ok').length,f=s?.rehearsals.some(r=>r.date===d&&h<endH(r)&&h+STEP>toH(r.start));return`<button data-a="cell" data-d="${d}" data-h="${h}" style="background:${bg(n)};color:${n===N&&N?'#08252a':n?'#F4F0E8':'#8a8494'}" class="${sel===d+h?'sel':''} ${f?'fix':''} ${h%1?'':'hs0'}" aria-label="${mdw(d)} ${hm(h)} ${n} 人可以">${n||''}</button>`}).join('')).join('')}</div></div>`:'<p class="dim">排練期間已過，請編輯場次調整日期。</p>'}</section></div>
   ${pv&&(pv.notes||pv.advance)?`<section class="box"><h2>內部備註（舞者看不到）</h2>${pv.advance?`<p>代墊：${esc(pv.advance)}</p>`:''}<p style="white-space:pre-wrap">${esc(pv.notes||'')}</p></section>`:''}`;
 }
 /* 對話框 */
 function dCell(d,h){
   const s=S_(),P=crew().filter(c=>c.r!=='off'),g={ok:[],no:[],busy:[],un:[]};P.forEach(c=>g[stat(c.p,d,h,s?.id)].push(c.p));
-  open_(`<div class="stack"><h2>${mdw(d)} ${hm(h)}–${hm(h+1)}</h2>${[['ok','可以'],['no','不行'],['busy','撞別場'],['un','還沒填']].map(([k,t])=>g[k].length?`<div><b class="${k==='ok'?'cy':'dim'}">${t} ${g[k].length}</b><div>${g[k].map(p=>{const b=k==='busy'&&busy(p,d,h,s?.id);return esc(nm(p))+(b?`（${esc(b.s.title)}）`:'')}).join('、')}</div></div>`:'').join('')}<div class="row"><button class="pri" data-a="fix" data-d="${d}" data-h="${h}">從這裡開始定排練</button><button data-a="close">關閉</button></div></div>`);
+  open_(`<div class="stack"><h2>${mdw(d)} ${hm(h)}–${hm(h+STEP)}</h2>${[['ok','可以'],['no','不行'],['busy','撞別場'],['un','還沒填']].map(([k,t])=>g[k].length?`<div><b class="${k==='ok'?'cy':'dim'}">${t} ${g[k].length}</b><div>${g[k].map(p=>{const b=k==='busy'&&busy(p,d,h,s?.id);return esc(nm(p))+(b?`（${esc(b.s.title)}）`:'')}).join('、')}</div></div>`:'').join('')}${noteLine(P.map(c=>c.p),d)}<div class="row"><button class="pri" data-a="fix" data-d="${d}" data-h="${h}">從這裡開始定排練</button><button data-a="close">關閉</button></div></div>`);
 }
 function dFix(d,h){
   const s=S_(),w=crew().filter(c=>c.r!=='off').map(c=>c.p);
   open_(`<form class="stack" data-f="fix"><h2>定下排練</h2>${s?`<input type="hidden" name="show" value="${esc(s.id)}"><p class="dim">${esc(s.title)}</p>`:`<label>算在哪一場<select name="show">${LIST.filter(s=>!past(s)).map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('')}</select></label>`}<label>日期<input type="date" name="date" value="${d}" required></label><div class="two"><label>開始<input type="time" name="start" value="${hm(h)}" required></label><label>結束<input type="time" name="end" value="${hm(Math.min(h+len,24)%24)}" required></label></div><label>地點<input name="place" value="${esc(local.get('fs-reh-place')||'')}" placeholder="例如：A 教室"></label><label>備註（舞者看得到）<input name="note"></label><p id="fx" class="sm"></p><input type="hidden" name="who" value="${esc(w.join(','))}"><div class="row"><button class="pri">確定</button><button type="button" data-a="close">取消</button></div></form>`);chkFix();
 }
 function chkFix(){const f=dlg.querySelector('form[data-f=fix]');if(!f)return;const v=Object.fromEntries(new FormData(f)),w=v.who.split(',').filter(Boolean);if(!v.date||!v.start||!v.end)return;
-  const z=endH(v),m=w.map(p=>{let r='ok';for(let h=Math.floor(toH(v.start));h<z;h++){const x=h>=H1||h<H0?'un':stat(p,v.date,h,v.show);if(x!=='ok')r=x}return[p,r]}).filter(x=>x[1]!=='ok');
-  $('#fx').innerHTML=m.length?`<span class="red">${w.length-m.length}/${w.length} 人可以。${missTxt(m)}</span>`:`<span class="cy">${w.length} 人全部可以</span>`}
+  const a=Math.floor(toH(v.start)*2)/2,m=w.map(p=>[p,...spanStat(p,v.date,a,Math.ceil((endH(v)-a)*2)/2,v.show)]).filter(x=>x[1]!=='ok');
+  $('#fx').innerHTML=m.length?`<span class="red">${w.length-m.length}/${w.length} 人可以全程。${missTxt(m)}</span>`:`<span class="cy">${w.length} 人全部可以</span>`;$('#fx').innerHTML+=noteLine(w,v.date)}
 let ed=null;
 function dEdit(id){
   const s=LIST.find(x=>x.id===id),pv=S.private[id]||{};ed={id:id||uid(),isNew:!s,cast:[...(s?.cast||[])],nu:{}};const v=k=>esc(s?.[k]||'');
@@ -399,6 +426,7 @@ document.addEventListener('click',async e=>{
   case'me':pickMe(i);break;
   case'who':clearTimeout(saveT);await save();if(Object.keys(dirty).length||noteDirty)return toast('還有沒存到的時間，請先重試');local.set('fs-reh-me','');drawNames();break;
   case'save':save();break;
+  case'dn':{const d=b.closest('.day').dataset.d;openN.add(d);redraw(d);$('#late-'+d)?.focus();break}
   case'seg':{const d=b.closest('.day').dataset.d,c=days[d];if(g==='no')setDay(d,c&&!c.length?undefined:[]);
     else{const gs=g==='all'?HOURS:HOURS.filter(h=>h>=SEGS[g][1]&&h<SEGS[g][2]),f=gs.filter(h=>!busy(me,d,h,null)),o=c||[],full=f.length&&f.every(h=>o.includes(h));const n=full?o.filter(h=>!f.includes(h)):[...o,...f];setDay(d,n.length?n:undefined)}break}
   case'wk':case'sg':{const S2=a==='wk'?wkSel:segSel,v=+(w??g);S2.has(v)?S2.delete(v):S2.add(v);b.classList.toggle('on2');break}
