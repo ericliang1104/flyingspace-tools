@@ -346,7 +346,7 @@ function drawAdmin(){
   const y=scrollY,sx=$('.side')?.scrollLeft||0,hx=$('.hs')?.scrollLeft??9999;
   const it=(id,t,sub)=>`<button data-a="go" data-i="${esc(id)}" class="${cur===id?'cur':''}">${esc(t)}<small class="dim">${sub}</small></button>`;
   const act=LIST.filter(s=>!past(s)),old=LIST.filter(past);
-  app.innerHTML=head(`<div class="row"><button data-a="edit" data-i="">新增場次</button><button class="txt" data-a="import">匯入</button>${Q.has('demo')?'<span class="dim sm">示範模式</span>':'<button class="txt" data-a="logout">登出</button>'}</div>`)
+  app.innerHTML=head(`<div class="row"><a href="index.html" style="color:var(--dim)">首頁</a><a href="formation.html" style="color:var(--dim)">隊形頂替</a><button data-a="edit" data-i="">新增場次</button><button class="txt" data-a="import">匯入</button>${Q.has('demo')?'<span class="dim sm">示範模式</span>':'<button class="txt" data-a="logout">登出</button>'}</div>`)
   +`<div class="adm"><nav class="side">${it('all','總覽','所有場次與已定排練')}${it('mix','自由組合','跨場次挑人比時間')}${[...act,...old].map(s=>it(s.id,s.title,past(s)?'已結束':`${md(s.holdStart)}–${md(s.holdEnd)}　`+(s.rehearsals.length?`已定 ${s.rehearsals.length} 次`:s.open?'收集中':'未開放'))).join('')}</nav><main class="main">${cur==='all'?vAll(act):vShow()}</main></div>`;
   if($('.side'))$('.side').scrollLeft=sx;if($('.hs'))$('.hs').scrollLeft=hx;scrollTo(0,y);
 }

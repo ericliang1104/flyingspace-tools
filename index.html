@@ -46,6 +46,15 @@ button{font-family:inherit; cursor:pointer;}
 .btn-ghost{background:transparent; border:1px solid var(--line); color:var(--dim);}
 .btn-ghost:hover{color:var(--text); border-color:var(--text);}
 
+/* 其他工具入口 */
+.entry{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:26px;}
+.ent{display:flex; flex-wrap:wrap; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:6px 14px 6px 6px;}
+.ent:hover{border-color:var(--accent);}
+.ent a{flex:1 1 200px; color:var(--text); text-decoration:none; padding:10px;}
+.ent b{display:block; font-size:18px;}
+.ent small{display:block; color:var(--dim); font-size:14px; margin-top:2px;}
+@media(max-width:720px){.entry{grid-template-columns:1fr;}.ent .btn{margin:0 10px 8px;}}
+
 /* filters */
 .filters{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:22px; align-items:center;}
 .filters input[type=text]{flex:1; min-width:180px; background:var(--surface); border:1px solid var(--line); color:var(--text); padding:10px 14px; border-radius:8px; font-size:14px;}
@@ -211,6 +220,11 @@ body.locked .wrap{display:none;}
       <button class="btn btn-primary" id="btnNew">+ 手動新增商案</button>
     </div>
   </header>
+
+  <nav class="entry" aria-label="其他工具">
+    <div class="ent"><a href="rehearsal.html?admin"><b>約排練</b><small>開場次、看誰有空、定排練時間</small></a><button class="btn" id="btnFillLink">複製舞者填寫連結</button></div>
+    <div class="ent"><a href="formation.html"><b>隊形頂替</b><small>每場站位、排練提醒、找頂替舞者</small></a></div>
+  </nav>
 
   <div class="year-tabs" id="yearTabs"></div>
 
@@ -1524,6 +1538,17 @@ document.getElementById('btnLogin').addEventListener('click', async ()=>{
     if(e.code==='auth/popup-blocked') m = '登入視窗被瀏覽器擋住了，請允許此網站的彈出視窗後再試一次。';
     document.getElementById('loginMsg').textContent = m;
   }
+});
+document.getElementById('btnFillLink').addEventListener('click', async ()=>{
+  if(!cloudUser) return;
+  let url='';
+  try{
+    const s = await fbApi.getDoc(fbApi.doc(db,'rehearsal_meta','config'));
+    if(!s.exists() || !s.data().key){ showToast('還沒有填寫連結，請先進一次約排練後台。','err'); return; }
+    url = new URL('rehearsal.html?k='+encodeURIComponent(s.data().key), location.href).href;
+    await navigator.clipboard.writeText(url);
+    showToast('已複製舞者填寫連結，可以貼到群組。','ok');
+  }catch(e){ showToast(url ? '瀏覽器不允許複製，連結是：'+url : '讀不到填寫連結：'+(e.code||e.message),'err'); }
 });
 document.getElementById('btnLogout').addEventListener('click', async ()=>{
   closeOverlay('syncOverlay');
