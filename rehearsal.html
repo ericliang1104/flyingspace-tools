@@ -371,7 +371,7 @@ function vAll(act){
   <section class="list"><div class="row sp" style="margin-bottom:10px"><h2>已定的排練</h2>${R.length?'<button data-a="cpall">複製全部</button>':''}</div>${R.length?R.map(r=>rehRow(r,true)).join(''):'<p class="dim">還沒有。進到場次裡，從推薦時間挑一個就能定下來。</p>'}</section>
   <section><h2 style="margin-bottom:10px">舞者（${Object.keys(S.people).length}）</h2><p class="dim sm" style="margin-bottom:10px">點名字可以改名、代填或拿個人連結。</p><div class="pick">${Object.keys(S.people).map(p=>`<button data-a="person" data-i="${esc(p)}">${esc(nm(p))}</button>`).join('')}</div></section>`;
 }
-function rehRow(r,t){const w=r.who||r.s.cast,bad=w.filter(p=>busyExceptReh(p,r));return`<div class="row sp"><div style="flex:1 1 240px"><b>${mdw(r.date)} ${esc(r.start)}–${esc(r.end)}</b>${t?'　'+esc(r.s.title):''}<div class="dim sm">${r.place?esc(r.place)+'｜':''}${w.map(p=>esc(nm(p))).join('、')}${r.note?'｜'+esc(r.note):''}</div>${bad.length?`<div class="red sm">撞期：${bad.map(p=>esc(nm(p))).join('、')}</div>`:''}</div><div class="row"><button data-a="cpreh" data-s="${esc(r.s.id)}" data-r="${esc(r.id)}">複製通知</button><button class="txt bad" data-a="delreh" data-s="${esc(r.s.id)}" data-r="${esc(r.id)}">取消</button></div></div>`}
+function rehRow(r,t){const w=r.who||r.s.cast,bad=w.filter(p=>busyExceptReh(p,r));return`<div class="row sp"><div style="flex:1 1 240px"><b>${mdw(r.date)} ${esc(r.start)}–${esc(r.end)}</b>${t?'　'+esc(r.s.title):''}<div class="dim sm">${r.place?esc(r.place)+'｜':''}${w.map(p=>esc(nm(p))).join('、')}${r.note?'｜'+esc(r.note):''}</div>${bad.length?`<div class="red sm">撞期：${bad.map(p=>esc(nm(p))).join('、')}</div>`:''}</div><div class="row"><button data-a="cpreh" data-s="${esc(r.s.id)}" data-r="${esc(r.id)}">複製通知</button><button data-a="edreh" data-s="${esc(r.s.id)}" data-r="${esc(r.id)}">編輯</button><button class="txt bad" data-a="delreh" data-s="${esc(r.s.id)}" data-r="${esc(r.id)}">取消</button></div></div>`}
 function busyExceptReh(p,r){for(let h=Math.floor(toH(r.start)*2)/2;h<endH(r);h+=STEP)if(busy(p,r.date,h,r.s.id))return true;return false}
 const ROLE={need:'參加',must:'一定要到',off:'不列入'};
 function crew(){const s=S_();return(s?s.cast:Object.keys(S.people)).filter(p=>S.people[p]).map(p=>({p,r:role[p]||(s?'need':'off')}))}
@@ -412,6 +412,11 @@ function dFix(d,h){
   const s=S_(),w=crew().filter(c=>c.r!=='off').map(c=>c.p);
   open_(`<form class="stack" data-f="fix"><h2>定下排練</h2>${s?`<input type="hidden" name="show" value="${esc(s.id)}"><p class="dim">${esc(s.title)}</p>`:`<label>算在哪一場<select name="show">${LIST.filter(s=>!past(s)).map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('')}</select></label>`}<label>日期<input type="date" name="date" value="${d}" required></label><div class="two"><label>開始<input type="time" name="start" value="${hm(h)}" required></label><label>結束<input type="time" name="end" value="${hm(Math.min(h+len,24)%24)}" required></label></div><label>地點<input name="place" value="${esc(local.get('fs-reh-place')||'')}" placeholder="例如：A 教室"></label><label>備註（舞者看得到）<input name="note"></label><p id="fx" class="sm"></p><input type="hidden" name="who" value="${esc(w.join(','))}"><div class="row"><button class="pri">確定</button><button type="button" data-a="close">取消</button></div></form>`);chkFix();
 }
+function dReh(sid,rid){
+  const s=LIST.find(x=>x.id===sid),r=s?.rehearsals.find(x=>x.id===rid);if(!r)return toast('這次排練已經不在了');
+  const w=r.who||s.cast,all=[...new Set([...s.cast,...w])].filter(p=>S.people[p]||w.includes(p));
+  open_(`<form class="stack" data-f="fix"><h2>編輯排練</h2><input type="hidden" name="show" value="${esc(sid)}"><input type="hidden" name="rid" value="${esc(rid)}"><p class="dim">${esc(s.title)}</p><label>日期<input type="date" name="date" value="${esc(r.date)}" required></label><div class="two"><label>開始<input type="time" name="start" value="${esc(r.start)}" required></label><label>結束<input type="time" name="end" value="${esc(r.end)}" required></label></div><label>地點<input name="place" value="${esc(r.place||'')}" placeholder="例如：A 教室"></label><label>備註（舞者看得到）<input name="note" value="${esc(r.note||'')}"></label><div><b>人員</b><div class="pick" style="margin-top:8px">${all.map(p=>`<button type="button" data-a="fwho" data-i="${esc(p)}" class="${w.includes(p)?'on2':''}" aria-pressed="${w.includes(p)}">${esc(nm(p))}</button>`).join('')}</div></div><p id="fx" class="sm"></p><input type="hidden" name="who" value="${esc(w.join(','))}"><div class="row"><button class="pri">儲存</button><button type="button" data-a="close">取消</button></div></form>`);chkFix();
+}
 function chkFix(){const f=dlg.querySelector('form[data-f=fix]');if(!f)return;const v=Object.fromEntries(new FormData(f)),w=v.who.split(',').filter(Boolean);if(!v.date||!v.start||!v.end)return;
   const a=Math.floor(toH(v.start)*2)/2,m=w.map(p=>[p,...spanStat(p,v.date,a,Math.ceil((endH(v)-a)*2)/2,v.show)]).filter(x=>x[1]!=='ok');
   $('#fx').innerHTML=m.length?`<span class="red">${w.length-m.length}/${w.length} 人可以全程。${missTxt(m)}</span>`:`<span class="cy">${w.length} 人全部可以</span>`;$('#fx').innerHTML+=noteLine(w,v.date)}
@@ -425,7 +430,7 @@ function dEdit(id){
 const drawCast=()=>{const all={...S.people,...ed.nu};$('#cn').textContent='（'+ed.cast.length+' 位）';$('#cast').innerHTML=Object.keys(all).sort((a,b)=>ed.cast.includes(b)-ed.cast.includes(a)).map(p=>`<button type="button" data-a="cast" data-i="${esc(p)}" class="${ed.cast.includes(p)?'on2':''}" aria-pressed="${ed.cast.includes(p)}">${esc(all[p].name)}</button>`).join('')};
 const fullImport=()=>open_(`<form class="stack" data-f="import"><h2>匯入場次資料</h2><p class="dim">選擇 JSON 匯入檔。已經存在的場次和舞者會略過，不會被蓋掉。</p><input type="file" id="impf" accept=".json,application/json" required><p id="er" class="red"></p><div class="row"><button class="pri">匯入</button><button type="button" data-a="close">取消</button></div></form>`);
 /* 文字訊息 */
-const rehMsg=r=>`【排練通知】${r.s.title}\n時間：${mdw(r.date)} ${r.start}–${r.end}${r.place?'\n地點：'+r.place:''}\n人員：${(r.who||r.s.cast).map(nm).join('、')}${r.note?'\n備註：'+r.note:''}`;
+const rehMsg=(r,up)=>`【排練${up?'異動':'通知'}】${r.s.title}\n時間：${mdw(r.date)} ${r.start}–${r.end}${r.place?'\n地點：'+r.place:''}\n人員：${(r.who||r.s.cast).map(nm).join('、')}${r.note?'\n備註：'+r.note:''}`;
 const invMsg=s=>`【約排練】${s.title}\n請填 ${md(s.from)}–${md(s.to)} 可以排練的時間${s.due?`，${mdw(s.due)} 前填完`:''}。\n點連結 → 選自己的名字 → 點有空的時段就好，會自動儲存：\n${link(s.id)}`;
 const run=async(f,ok)=>{try{await f();if(ok)toast(ok);return true}catch(e){toast('沒有存成功：'+(e.code||e.message));return false}};
 
@@ -461,8 +466,10 @@ document.addEventListener('click',async e=>{
   case'inv':if(!cs.open)return toast('請先開放填寫');copy(invMsg(cs));break;
   case'invall':{const o=LIST.filter(s=>s.open&&s.to>=today());if(!o.length)return toast('還沒有開放填寫的場次');copy(`【約排練】${o.map(s=>s.title).join('、')}\n一個連結填一次，所有場次共用。\n點連結 → 選自己的名字 → 點有空的時段就好，會自動儲存：\n${link()}`);break}
   case'nag':copy(`${missing(cs).map(p=>'@'+nm(p)).join(' ')}\n${cs.title} 的排練時間還沒填，麻煩點一下有空的日子就好。整段都沒空，請按最下面的「這段期間我都沒空」：\n${link(cs.id)}`);break;
-  case'cpreh':{const s=LIST.find(x=>x.id===sid);copy(rehMsg({...s.rehearsals.find(r=>r.id===rid),s}));break}
-  case'cpall':copy(allReh().map(rehMsg).join('\n\n'));break;
+  case'cpreh':{const s=LIST.find(x=>x.id===sid);copy(rehMsg({...s.rehearsals.find(r=>r.id===rid),s},b.dataset.up));break}
+  case'cpall':copy(allReh().map(r=>rehMsg(r)).join('\n\n'));break;
+  case'edreh':dReh(sid,rid);break;
+  case'fwho':{const x=dlg.querySelector('[name=who]'),W=x.value.split(',').filter(Boolean),on=!W.includes(i);x.value=(on?[...W,i]:W.filter(p=>p!==i)).join(',');b.classList.toggle('on2',on);b.setAttribute('aria-pressed',on);chkFix();break}
   case'delreh':if(b.dataset.ok){const s=LIST.find(x=>x.id===sid);run(()=>store.patch('shows',sid,{rehearsals:s.rehearsals.filter(r=>r.id!==rid)}),'已取消這次排練')}else{b.dataset.ok=1;b.textContent='再點一次確定取消'}break;
   case'cast':ed.cast=ed.cast.includes(i)?ed.cast.filter(x=>x!==i):[...ed.cast,i];drawCast();break;
   case'addp':{const all={...S.people,...ed.nu};for(const n of $('#newp').value.split(/[、,，\s]+/).filter(Boolean)){let id=Object.keys(all).find(k=>all[k].name===n);if(!id){id=uid();ed.nu[id]=all[id]={name:n}}if(!ed.cast.includes(id))ed.cast.push(id)}$('#newp').value='';drawCast();break}
@@ -477,8 +484,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='newp'
 document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,k=f.dataset.f,v=k==='import'?{}:Object.fromEntries(new FormData(f)),btn=f.querySelector('.pri');btn.disabled=true;
   try{
-  if(k==='fix'){const s=LIST.find(x=>x.id===v.show),r={id:uid(),date:v.date,start:v.start,end:v.end,place:v.place.trim(),note:v.note.trim(),who:v.who.split(',').filter(Boolean)};local.set('fs-reh-place',r.place);
-    if(await run(()=>store.patch('shows',s.id,{rehearsals:[...s.rehearsals,r]}),'排練已定'))open_(`<div class="stack"><h2>排練已定</h2><pre>${esc(rehMsg({...r,s}))}</pre><div class="row"><button class="pri" data-a="cpreh" data-s="${esc(s.id)}" data-r="${esc(r.id)}">複製通知</button><button data-a="close">關閉</button></div></div>`)}
+  if(k==='fix'){const s=LIST.find(x=>x.id===v.show),old=v.rid&&s?.rehearsals.find(x=>x.id===v.rid);if(!s||v.rid&&!old)return toast('這次排練已經不在了');if(!v.who)return toast('至少要選一個人');const r={...old,id:old?old.id:uid(),date:v.date,start:v.start,end:v.end,place:v.place.trim(),note:v.note.trim(),who:v.who.split(',').filter(Boolean)};local.set('fs-reh-place',r.place);
+    if(await run(()=>store.patch('shows',s.id,{rehearsals:old?s.rehearsals.map(x=>x.id===r.id?r:x):[...s.rehearsals,r]}),old?'排練已更新':'排練已定'))open_(`<div class="stack"><h2>${old?'排練已更新':'排練已定'}</h2><pre>${esc(rehMsg({...r,s},old))}</pre><div class="row"><button class="pri" data-a="cpreh" ${old?'data-up="1"':''} data-s="${esc(s.id)}" data-r="${esc(r.id)}">複製通知</button><button data-a="close">關閉</button></div></div>`)}
   if(k==='edit'){$('#newp').value&&dlg.querySelector('[data-a=addp]').click();
     if(v.holdEnd<v.holdStart||v.to<v.from){$('#er').textContent='結束日期要在開始日期之後。';return}
     const{advance,notes,...o}=v,used=ed.cast.filter(p=>ed.nu[p]);
