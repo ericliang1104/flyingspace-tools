@@ -209,7 +209,7 @@ async function dancerBoot(){
   want&&S.people[want]?pickMe(want):drawNames();
 }
 function fail(m,e){app.innerHTML=head()+`<div class="mid stack"><h1>打不開</h1><p>${esc(m)}</p><p class="sm dim">${esc(e?.code||e?.message||'')}</p><div><button class="pri" data-a="reload">重新整理</button></div></div>`}
-const openShows=pid=>LIST.filter(s=>s.open&&s.cast.includes(pid)&&s.to>=today()&&(!only||s.id===only));
+const openShows=(pid,every)=>LIST.filter(s=>s.open&&s.cast.includes(pid)&&s.to>=today()&&(every||!only||s.id===only));
 function drawNames(){
   me=null;const o=LIST.filter(s=>s.open&&s.to>=today()&&(!only||s.id===only)),ids=new Set(o.flatMap(s=>s.cast));
   const L=[...ids].filter(i=>S.people[i]);
@@ -221,11 +221,11 @@ async function pickMe(id){
   me=id;if(!Q.get('p'))local.set('fs-reh-me',id);dirty={};noteDirty=false;drawDancer();
 }
 // 需要填的日期（排除已被別場商演佔住的日子）
-function myDays(){
-  const m=new Map();for(const s of openShows(me))for(const d of range(s.from,s.to))if(d>=today())(m.get(d)||m.set(d,[]).get(d)).push(s);
+function myDays(every){
+  const m=new Map();for(const s of openShows(me,every))for(const d of range(s.from,s.to))if(d>=today())(m.get(d)||m.set(d,[]).get(d)).push(s);
   return[...m].sort((a,b)=>a[0]<b[0]?-1:1).map(([d,ss])=>{const n=ss.filter(s=>!busy(me,d,null,s.id));return{d,ss:n.length?n:ss,hold:n.length?null:busy(me,d,null,ss[0].id).s}});
 }
-const todo=()=>myDays().filter(x=>!x.hold&&days[x.d]===undefined);
+const todo=every=>myDays(every).filter(x=>!x.hold&&days[x.d]===undefined);
 function segState(a){return a===undefined?[]:SEGS.map(s=>HOURS.filter(h=>h>=s[1]&&h<s[2]).every(h=>a.includes(h)))}
 const noteOpen=d=>openN.has(d)||hasTxt(dn[d]);
 const tSel=(k,d,t)=>`<select data-n="${k}" id="${k}-${d}"><option value="">${t}</option>${HOURS.slice(1).map(h=>`<option ${dn[d]?.[k]===hm(h)?'selected':''}>${hm(h)}</option>`).join('')}</select>`;
@@ -243,7 +243,7 @@ function drawDancer(){
   const L=myDays(),mine=LIST.flatMap(s=>s.rehearsals.filter(r=>r.date>=today()&&(r.who||s.cast).includes(me)).map(r=>({...r,s}))).sort((a,b)=>a.date+a.start<b.date+b.start?-1:1),os=openShows(me);
   const dues=os.map(s=>s.due).filter(Boolean).sort();
   app.innerHTML=head(`<button class="txt" data-a="who">不是${esc(nm(me))}？</button>`)+`<div class="mid stack">
-  <div><h1>${esc(nm(me))}，點你有空的時間</h1><p class="dim" style="margin-top:6px">先點凌晨、上午、下午、晚上，再用下面的格子微調，一格半小時，可以滑著選。會晚到或早退，就在那天寫清楚。每一天只要填一次，所有場次共用。${dues.length?`<b class="red">請在 ${mdw(dues[0])} 前填完。</b>`:''}</p></div>
+  <div><h1>${esc(nm(me))}，點你有空的時間</h1><p class="dim" style="margin-top:6px">先點凌晨、上午、下午、晚上，再用下面的格子微調，一格半小時，可以滑著選。會晚到或早退，就在那天寫清楚。每一天只要填一次，所有場次共用。<b>沒空的日子也要點「不行」，空著會算沒填。</b>${dues.length?`<b class="red">請在 ${mdw(dues[0])} 前填完。</b>`:''}</p></div>
   ${mine.length?`<div class="fixed"><h3>已確定的排練</h3>${mine.map(r=>`<div><b>${mdw(r.date)} ${esc(r.start)}–${esc(r.end)}</b><br>${esc(r.s.title)}${r.place?'｜'+esc(r.place):''}${r.note?'<br>'+esc(r.note):''}</div>`).join('')}</div>`:''}
   ${os.filter(s=>s.info).map(s=>`<div class="box"><h3>${esc(s.title)}</h3><p style="white-space:pre-wrap">${esc(s.info)}</p></div>`).join('')}
   ${L.length?`<details class="box"><summary style="cursor:pointer;font-weight:700">每週固定時間，一次填好</summary><div class="stack" style="margin-top:12px"><div class="wk" id="wk">${[1,2,3,4,5,6,0].map(w=>`<button data-a="wk" data-w="${w}">${WD[w]}</button>`).join('')}</div><div class="seg" style="grid-template-columns:repeat(4,1fr);margin:0" id="sg">${SEGS.map((s,i)=>`<button data-a="sg" data-g="${i}">${s[0]}</button>`).join('')}</div><div class="row"><button class="pri" data-a="fill">這些時間有空</button><button data-a="fillno">這幾天都不行</button></div></div></details>
@@ -253,8 +253,9 @@ function drawDancer(){
   </div><div class="bar"><span id="left"></span><span id="sv" class="sm dim"></span></div>`;
   bar();
 }
+const allUrl=()=>{const u=new URLSearchParams(Q);u.delete('s');return baseUrl()+'?'+u};
 function bar(m,retry){
-  if(!$('#left'))return;const n=todo().length;$('#left').innerHTML=n?`<b>還有 ${n} 天沒填</b>`:'<b class="cy">都填好了，謝謝！</b>';
+  if(!$('#left'))return;const L=todo(),n=L.length,o=only&&!n?todo(true).length:0;$('#left').innerHTML=n?`<button class="txt" data-a="next" style="font-weight:700">還有 ${n} 天沒填：${L.slice(0,3).map(x=>md(x.d)).join('、')}${n>3?'…':''}</button>`:o?`<a href="${esc(allUrl())}" style="color:var(--or);font-weight:700">這場填好了，其他場次還有 ${o} 天，點這裡繼續填</a>`:'<b class="cy">都填好了，謝謝！</b>';
   if(m!==undefined)$('#sv').innerHTML=retry?`<button class="pri" data-a="save">${m}</button>`:m;
 }
 function setDay(d,v){
@@ -340,6 +341,8 @@ const past=s=>s.holdEnd&&s.holdEnd<today();
 const wins=s=>range(s.from,s.to).filter(d=>d>=today());
 // 某人在這場的填寫進度
 function prog(pid,s){const L=wins(s).filter(d=>!busy(pid,d,null,s.id));return{n:L.filter(d=>AV[pid]?.[d]?.s!==undefined).length,all:L.length}}
+const gap=(pid,s)=>wins(s).filter(d=>!busy(pid,d,null,s.id)&&AV[pid]?.[d]?.s===undefined);
+const gapTxt=(pid,s,max=99)=>{const g=gap(pid,s),x=prog(pid,s),t=g.some(d=>hasTxt(AV[pid]?.[d]))||(!x.n&&S.avail[pid]?.note);return x.n||t?`差 ${g.slice(0,max).map(md).join('、')}${g.length>max?` 等 ${g.length} 天`:''}${t?'，有留言但沒選時段':''}`:'完全沒填'};
 const missing=s=>s.cast.filter(p=>{const x=prog(p,s);return x.n<x.all});
 function drawAdmin(){
   if(cur!=='all'&&cur!=='mix'&&!S_())cur='all';
@@ -355,7 +358,7 @@ function vAll(act){
   if(!LIST.length)return`<div class="stack"><h1>先把場次放進來</h1><p class="dim">選匯入檔，一次建立所有場次和舞者；也可以手動新增。</p><div class="row"><button class="pri" data-a="import">匯入場次資料</button><button data-a="edit" data-i="">手動新增場次</button></div></div>`;
   const R=allReh();
   return`<div class="row sp"><h1>總覽</h1><button class="pri" data-a="invall">複製填寫連結（全部場次）</button></div>
-  <section class="list"><h2 style="margin-bottom:10px">場次</h2>${act.map(s=>{const m=missing(s);return`<div class="row sp"><div style="flex:1 1 260px"><b>${esc(s.title)}</b><div class="dim sm">預留 ${mdw(s.holdStart)}–${mdw(s.holdEnd)}　排練期間 ${md(s.from)}–${md(s.to)}</div><div class="sm">${!s.cast.length?'<span class="red">還沒排人</span>':!s.open?`<span class="dim">${s.cast.length} 位，尚未開放填寫</span>`:m.length?`填完 ${s.cast.length-m.length}/${s.cast.length}，<span class="red">還缺 ${m.map(p=>esc(nm(p))).join('、')}</span>`:'<span class="cy">全員填完，可以定時間</span>'}</div></div><div class="row"><button data-a="toggle" data-i="${esc(s.id)}">${s.open?'停止填寫':'開放填寫'}</button><button data-a="go" data-i="${esc(s.id)}">看時間</button></div></div>`}).join('')}</section>
+  <section class="list"><h2 style="margin-bottom:10px">場次</h2>${act.map(s=>{const m=missing(s);return`<div class="row sp"><div style="flex:1 1 260px"><b>${esc(s.title)}</b><div class="dim sm">預留 ${mdw(s.holdStart)}–${mdw(s.holdEnd)}　排練期間 ${md(s.from)}–${md(s.to)}</div><div class="sm">${!s.cast.length?'<span class="red">還沒排人</span>':!s.open?`<span class="dim">${s.cast.length} 位，尚未開放填寫</span>`:m.length?`填完 ${s.cast.length-m.length}/${s.cast.length}，<span class="red">還缺：</span>${m.map(p=>`<div><b>${esc(nm(p))}</b> <span class="dim">${esc(gapTxt(p,s,6))}</span></div>`).join('')}`:'<span class="cy">全員填完，可以定時間</span>'}</div></div><div class="row"><button data-a="toggle" data-i="${esc(s.id)}">${s.open?'停止填寫':'開放填寫'}</button><button data-a="go" data-i="${esc(s.id)}">看時間</button></div></div>`}).join('')}</section>
   <section class="list"><div class="row sp" style="margin-bottom:10px"><h2>已定的排練</h2>${R.length?'<button data-a="cpall">複製全部</button>':''}</div>${R.length?R.map(r=>rehRow(r,true)).join(''):'<p class="dim">還沒有。進到場次裡，從推薦時間挑一個就能定下來。</p>'}</section>
   <section><h2 style="margin-bottom:10px">舞者（${Object.keys(S.people).length}）</h2><p class="dim sm" style="margin-bottom:10px">點名字可以改名、代填或拿個人連結。</p><div class="pick">${Object.keys(S.people).map(p=>`<button data-a="person" data-i="${esc(p)}">${esc(nm(p))}</button>`).join('')}</div></section>`;
 }
@@ -384,7 +387,7 @@ function vShow(){
   ${s&&!s.open?'<p class="red">這場還沒開放填寫，舞者在連結裡看不到。</p>':''}
   ${s?.rehearsals.length?`<section class="list box"><h2 style="margin-bottom:8px">已定的排練</h2>${[...s.rehearsals].sort((a,b)=>a.date+a.start<b.date+b.start?-1:1).map(r=>rehRow({...r,s})).join('')}</section>`:''}
   <section><div class="row sp" style="margin-bottom:10px"><div><h2>人員</h2><p class="dim sm">${s?'點一下切換：參加 → 一定要到 → 不列入':'點一下切換：不列入 → 參加 → 一定要到'}</p></div>${s&&s.open&&missing(s).length?'<button data-a="nag">複製催填訊息</button>':''}${!s?'<button data-a="mixclear">全部清除</button>':''}</div>
-  ${C.length?`<div class="ppl">${C.map(({p,r})=>{const g=s?prog(p,s):null,nt=S.avail[p]?.note;return`<button data-a="role" data-i="${esc(p)}" class="${r}" ${nt?`title="${esc(nt)}"`:''}>${esc(nm(p))}<small class="${g&&g.n<g.all?'red':''}">${g?(g.all?`填了 ${g.n}/${g.all} 天`:'這段期間都有商演'):S.avail[p]?'有填過':'沒填過'}</small><small>${ROLE[r]}</small></button>`}).join('')}</div>`:'<p>還沒有舞者。<button class="txt" data-a="edit" data-i="'+esc(s?.id)+'">編輯場次加人</button></p>'}
+  ${C.length?`<div class="ppl">${C.map(({p,r})=>{const g=s?prog(p,s):null,nt=S.avail[p]?.note;return`<button data-a="role" data-i="${esc(p)}" class="${r}" ${nt?`title="${esc(nt)}"`:''}>${esc(nm(p))}<small class="${g&&g.n<g.all?'red':''}">${g?(g.all?`填了 ${g.n}/${g.all} 天`+(g.n&&g.n<g.all?`<br>${esc(gapTxt(p,s,4))}`:''):'這段期間都有商演'):S.avail[p]?'有填過':'沒填過'}</small><small>${ROLE[r]}</small></button>`}).join('')}</div>`:'<p>還沒有舞者。<button class="txt" data-a="edit" data-i="'+esc(s?.id)+'">編輯場次加人</button></p>'}
   ${P.some(c=>S.avail[c.p]?.note)?`<div class="sm" style="margin-top:12px">${P.filter(c=>S.avail[c.p]?.note).map(c=>`<div><b>${esc(nm(c.p))}</b>：${esc(S.avail[c.p].note)}</div>`).join('')}</div>`:''}</section>
   <div class="ctl"><label>排練長度<select id="len">${[1,1.5,2,2.5,3,3.5,4,5,6].map(n=>`<option value="${n}" ${n===len?'selected':''}>${n} 小時</option>`).join('')}</select></label><label>星期<select id="wdF">${[['','不限'],['wd','平日'],['we','週末']].map(o=>`<option value="${o[0]}" ${o[0]===wdF?'selected':''}>${o[1]}</option>`).join('')}</select></label><label>開始時段<select id="segF"><option value="">不限</option>${SEGS.map((g,i)=>`<option value="${i}" ${String(i)===segF?'selected':''}>${g[0]}</option>`).join('')}</select></label>${s?'':`<label>從<input type="date" id="mixFrom" value="${mixFrom}"></label><label>到<input type="date" id="mixTo" value="${mixTo}"></label>`}</div>
   <div class="work"><section><h2>最多人可以的時間</h2><p class="dim sm" style="margin-bottom:10px">人數多的排前面，每天只列最好的時段。</p><div class="best">${topn.length?topn.map((b,i)=>`<div class="${b.n===N?'all':''}"><span class="num">${b.n}<small>/${N}</small></span><div><b>${mdw(b.d)} ${hm(b.a)}–${hm(b.z+len)}</b>${b.z>b.a?`<span class="dim sm">　其中任選 ${len} 小時</span>`:''}<div class="sm dim">${b.miss.length?missTxt(b.miss):'全員可以'}</div>${noteLine(P.map(c=>c.p),b.d)}</div><button data-a="fix" data-d="${b.d}" data-h="${Math.min(b.z,Math.max(b.a,10))}">定下來</button></div>`).join(''):`<p class="dim">${!N?'先在上面選人。':P.some(c=>c.r==='must')?'沒有「一定要到」的人都能到的時間，試著縮短長度或放寬條件。':'還沒有人填，或條件太嚴。'}</p>`}</div></section>
@@ -427,6 +430,7 @@ document.addEventListener('click',async e=>{
   case'me':pickMe(i);break;
   case'who':clearTimeout(saveT);await save();if(Object.keys(dirty).length||noteDirty)return toast('還有沒存到的時間，請先重試');local.set('fs-reh-me','');drawNames();break;
   case'save':save();break;
+  case'next':app.querySelector('.day.todo')?.scrollIntoView({block:'center',behavior:'smooth'});break;
   case'dn':{const d=b.closest('.day').dataset.d;openN.add(d);redraw(d);$('#late-'+d)?.focus();break}
   case'seg':{const d=b.closest('.day').dataset.d,c=days[d];if(g==='no')setDay(d,c&&!c.length?undefined:[]);
     else{const gs=g==='all'?HOURS:HOURS.filter(h=>h>=SEGS[g][1]&&h<SEGS[g][2]),f=gs.filter(h=>!busy(me,d,h,null)),o=c||[],full=f.length&&f.every(h=>o.includes(h));const n=full?o.filter(h=>!f.includes(h)):[...o,...f];setDay(d,n.length?n:undefined)}break}
@@ -448,7 +452,7 @@ document.addEventListener('click',async e=>{
   case'toggle':{const s=LIST.find(x=>x.id===i);if(!s.open&&!s.cast.length)return toast('先加入舞者再開放');run(()=>store.patch('shows',i,{open:!s.open}),s.open?'已停止填寫':'已開放填寫');break}
   case'inv':if(!cs.open)return toast('請先開放填寫');copy(invMsg(cs));break;
   case'invall':{const o=LIST.filter(s=>s.open&&s.to>=today());if(!o.length)return toast('還沒有開放填寫的場次');copy(`【約排練】${o.map(s=>s.title).join('、')}\n一個連結填一次，所有場次共用。\n點連結 → 選自己的名字 → 點有空的時段，會自動儲存：\n${link()}`);break}
-  case'nag':copy(`${missing(cs).map(p=>'@'+nm(p)).join(' ')}\n${cs.title} 的排練時間還沒填完，麻煩補一下：\n${link(cs.id)}`);break;
+  case'nag':copy(`${cs.title} 的排練時間還沒填完，麻煩補一下。沒空的日子也要點「不行」，空著會算沒填：\n${missing(cs).map(p=>'@'+nm(p)+' '+gapTxt(p,cs)).join('\n')}\n${link(cs.id)}`);break;
   case'cpreh':{const s=LIST.find(x=>x.id===sid);copy(rehMsg({...s.rehearsals.find(r=>r.id===rid),s}));break}
   case'cpall':copy(allReh().map(rehMsg).join('\n\n'));break;
   case'delreh':if(b.dataset.ok){const s=LIST.find(x=>x.id===sid);run(()=>store.patch('shows',sid,{rehearsals:s.rehearsals.filter(r=>r.id!==rid)}),'已取消這次排練')}else{b.dataset.ok=1;b.textContent='再點一次確定取消'}break;
